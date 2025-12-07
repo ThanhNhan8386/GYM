@@ -1,0 +1,24 @@
+========================================
+LỆNH CÀI ĐẶT THƯ VIỆN FRONTEND
+========================================
+
+Mở Command Prompt tại thư mục frontend:
+
+cd d:\NAM4\gym\gym1\frontend
+
+Cài đặt thư viện:
+
+npm install qrcode jsbarcode
+
+Chạy lại frontend:
+
+npm run dev
+
+========================================
+
+Nếu vẫn lỗi, thử:
+
+npm install
+npm run dev
+
+========================================

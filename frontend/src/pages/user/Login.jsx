@@ -1,0 +1,171 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Dumbbell, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import axios from 'axios';
+
+const Login = ({ onLogin }) => {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    username: '',
+    password: '',
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+    setError('');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await axios.post('http://localhost:5000/api/auth/login', formData);
+      
+      if (response.data.success) {
+        onLogin(response.data.token, response.data.user);
+        
+        // Redirect based on role
+        if (response.data.user.vai_tro === 'Học viên') {
+          navigate('/packages');
+        } else {
+          navigate('/admin/dashboard');
+        }
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Đăng nhập thất bại');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-500 via-red-500 to-pink-500 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        {/* Logo & Title */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-full mb-4">
+            <Dumbbell className="w-8 h-8 text-orange-500" />
+          </div>
+          <h1 className="text-4xl font-bold text-white mb-2">
+            GYM<span className="text-yellow-300">PRO</span>
+          </h1>
+          <p className="text-white/80">Đăng nhập để tiếp tục</p>
+        </div>
+
+        {/* Login Form */}
+        <div className="bg-white rounded-2xl shadow-2xl p-8">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Error Message */}
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">
+                {error}
+              </div>
+            )}
+
+            {/* Username */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Tên đăng nhập
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <input
+                  type="text"
+                  name="username"
+                  value={formData.username}
+                  onChange={handleChange}
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition"
+                  placeholder="Nhập tên đăng nhập"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Password */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Mật khẩu
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition"
+                  placeholder="Nhập mật khẩu"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Remember & Forgot */}
+            <div className="flex items-center justify-between text-sm">
+              <label className="flex items-center">
+                <input type="checkbox" className="w-4 h-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500" />
+                <span className="ml-2 text-gray-600">Ghi nhớ đăng nhập</span>
+              </label>
+              <a href="#" className="text-orange-500 hover:text-orange-600 font-medium">
+                Quên mật khẩu?
+              </a>
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-semibold py-3 rounded-lg transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
+            </button>
+          </form>
+
+          {/* Register Link */}
+          <div className="mt-6 text-center">
+            <p className="text-gray-600">
+              Chưa có tài khoản?{' '}
+              <Link to="/register" className="text-orange-500 hover:text-orange-600 font-semibold">
+                Đăng ký ngay
+              </Link>
+            </p>
+          </div>
+
+          {/* Admin Link */}
+          <div className="mt-4 text-center">
+            <Link
+              to="/admin/login"
+              className="text-sm text-gray-500 hover:text-gray-700"
+            >
+              Đăng nhập quản trị →
+            </Link>
+          </div>
+        </div>
+
+        {/* Quick Login Info */}
+        <div className="mt-6 bg-white/10 backdrop-blur-sm rounded-lg p-4 text-white text-sm">
+          <p className="font-semibold mb-2">🔐 Tài khoản demo:</p>
+          <p>• Admin: <code className="bg-white/20 px-2 py-1 rounded">admin / 123456</code></p>
+          <p>• Staff: <code className="bg-white/20 px-2 py-1 rounded">letan01 / 123456</code></p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Login;

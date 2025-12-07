@@ -1,0 +1,65 @@
+╔═══════════════════════════════════════════════════════════╗
+║          SỬA LỖI QR SCAN - SIÊU NHANH (2 PHÚT)           ║
+╚═══════════════════════════════════════════════════════════╝
+
+LỖI: "value too long for type character varying(10)"
+
+═══════════════════════════════════════════════════════════
+
+BƯỚC 1: Chạy Migration (1 phút)
+─────────────────────────────────────────────────────────
+
+1. Mở pgAdmin
+2. Kết nối database: gym_management
+3. Mở Query Tool (Tools → Query Tool)
+4. Copy toàn bộ file này:
+   
+   d:\NAM4\gym\gym1\database\migrations\fix_qr_quick.sql
+
+5. Paste vào Query Tool
+6. Click Execute (F5)
+7. Xem kết quả: ✅ Function đã được sửa!
+
+═══════════════════════════════════════════════════════════
+
+BƯỚC 2: Restart Backend (30 giây)
+─────────────────────────────────────────────────────────
+
+cd d:\NAM4\gym\gym1\backend
+Ctrl+C (dừng)
+npm start
+
+Xem log: ✅ Server running on port 5000
+
+═══════════════════════════════════════════════════════════
+
+BƯỚC 3: Test (30 giây)
+─────────────────────────────────────────────────────────
+
+1. Vào: http://localhost:5173/admin/diemdanh
+
+2. Paste mã này:
+   {"type":"gym_checkin","ma_dang_ky":"DK000038"}
+
+3. Click "Xác nhận"
+
+4. Kết quả: ✅ Chào mừng ... Check-in thành công!
+
+═══════════════════════════════════════════════════════════
+
+NẾU VẪN LỖI "không hợp lệ":
+─────────────────────────────────────────────────────────
+
+Chạy trong pgAdmin:
+
+UPDATE dang_ky_goi 
+SET trang_thai = 'Đang hoạt động'
+WHERE ma_dang_ky = 'DK000038';
+
+Rồi test lại!
+
+═══════════════════════════════════════════════════════════
+
+XONG! 🎉
+
+Tổng thời gian: ~2 phút
