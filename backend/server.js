@@ -29,6 +29,7 @@ app.use('/api/hoadon', require('./routes/hoadon.routes'));
 app.use('/api/diemdanh', require('./routes/diemdanh.routes'));
 app.use('/api/thongke', require('./routes/thongke.routes'));
 app.use('/api/qrcode', require('./routes/qrcode.routes'));
+app.use('/api/ekyc', require('./routes/ekyc.routes'));
 
 // Health check route
 app.get('/api/health', (req, res) => {
@@ -85,6 +86,7 @@ app.listen(PORT, () => {
   console.log(`   - Hóa đơn:   http://localhost:${PORT}/api/hoadon`);
   console.log(`   - Điểm danh: http://localhost:${PORT}/api/diemdanh`);
   console.log(`   - Thống kê:  http://localhost:${PORT}/api/thongke`);
+  console.log(`   - eKYC:      http://localhost:${PORT}/api/ekyc`);
   console.log('='.repeat(50));
 });
 

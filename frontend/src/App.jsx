@@ -12,6 +12,7 @@ import Products from './pages/user/Products';
 import MyOrders from './pages/user/MyOrders';
 import OrderDetail from './pages/user/OrderDetail';
 import Payment from './pages/user/Payment';
+import EKYCVerification from './pages/user/EKYCVerification';
 
 // Admin Pages
 import AdminLogin from './pages/admin/Login';
@@ -26,13 +27,19 @@ import HoaDon from './pages/admin/HoaDon';
 import DiemDanh from './pages/admin/DiemDanh';
 import ThongKe from './pages/admin/ThongKe';
 
+// eKYC Pages
+import EkycLayout from './pages/ekyc/EkycLayout';
+import EkycStart from './pages/ekyc/EkycStart';
+import EkycOcr from './pages/ekyc/EkycOcr';
+import EkycFace from './pages/ekyc/EkycFace';
+import EkycResult from './pages/ekyc/EkycResult';
+
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
-    // Kiểm tra token trong localStorage
     const token = localStorage.getItem('token');
     const userData = localStorage.getItem('user');
     
@@ -42,9 +49,16 @@ function App() {
     }
   }, []);
 
-  const handleLogin = (token, userData) => {
+  const handleLogin = (token, userData, ekycData = null) => {
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(userData));
+    
+    // Lưu eKYC temp token nếu có
+    if (ekycData) {
+      localStorage.setItem('ekyc_temp_token', ekycData.tempToken);
+      localStorage.setItem('ekyc_user_id', ekycData.userId);
+    }
+    
     setIsAuthenticated(true);
     setUser(userData);
   };
@@ -52,6 +66,9 @@ function App() {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    localStorage.removeItem('ekyc_temp_token');
+    localStorage.removeItem('ekyc_user_id');
+    localStorage.removeItem('ekyc_completed');
     setIsAuthenticated(false);
     setUser(null);
   };
@@ -59,7 +76,7 @@ function App() {
   return (
     <Router>
       <Routes>
-        {/* User Routes - Trang cho học viên */}
+        {/* User Routes - Trang cho hoc vien */}
         <Route path="/" element={<UserPackages />} />
         <Route path="/login" element={<UserLogin onLogin={handleLogin} />} />
         <Route path="/register" element={<UserRegister />} />
@@ -72,12 +89,21 @@ function App() {
         <Route path="/orders" element={<MyOrders user={user} onLogout={handleLogout} />} />
         <Route path="/orders/:orderId" element={<OrderDetail user={user} onLogout={handleLogout} />} />
 
-        {/* Admin Routes - Trang quản lý */}
+        {/* eKYC Routes */}
+        <Route path="/ekyc" element={<EkycLayout />}>
+          <Route index element={<Navigate to="/ekyc/start" replace />} />
+          <Route path="start" element={<EkycStart />} />
+          <Route path="ocr" element={<EkycOcr />} />
+          <Route path="face" element={<EkycFace />} />
+          <Route path="result" element={<EkycResult />} />
+        </Route>
+
+        {/* Admin Routes - Trang quan ly */}
         <Route path="/admin/login" element={<AdminLogin onLogin={handleLogin} />} />
         <Route
           path="/admin/*"
           element={
-            isAuthenticated && user?.vai_tro !== 'Học viên' ? (
+            isAuthenticated && user?.vai_tro !== 'Hoc vien' ? (
               <AdminLayout user={user} onLogout={handleLogout}>
                 <Routes>
                   <Route path="/" element={<Dashboard />} />

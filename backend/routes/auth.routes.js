@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const TaiKhoanModel = require('../models/taikhoan.model');
 const HocVienModel = require('../models/hocvien.model');
+const EkycModel = require('../models/ekyc.model');
 const { generateToken, authenticateToken } = require('../middleware/auth.middleware');
 const { generateTaiKhoanId, generateHocVienId } = require('../utils/generateId');
 
@@ -23,12 +24,42 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).json(result);
     }
 
-    // Tạo JWT token
+    // Check eKYC status for this user
+    const userId = result.user.ma_tk;
+    const isEkycComplete = await EkycModel.checkUserEkycComplete(userId);
+
+    // If user has ma_hv (is a member), require eKYC completion
+    if (result.user.ma_hv && !isEkycComplete) {
+      // Generate temp token for eKYC session
+      const crypto = require('crypto');
+      const tempToken = crypto.randomBytes(32).toString('hex');
+      
+      return res.status(200).json({
+        success: false,
+        requireEkyc: true,
+        nextStep: 'ekyc_init',
+        message: 'Vui long hoan tat xac thuc eKYC de tiep tuc',
+        tempToken: tempToken,
+        data: {
+          userId: result.user.ma_tk,
+          tempToken: tempToken
+        },
+        user: {
+          ma_tk: result.user.ma_tk,
+          username: result.user.username,
+          vai_tro: result.user.vai_tro,
+          ma_hv: result.user.ma_hv
+        },
+      });
+    }
+
+    // Create JWT token - user passed all checks
     const token = generateToken({
       ma_tk: result.user.ma_tk,
       username: result.user.username,
       vai_tro: result.user.vai_tro,
       ma_nv: result.user.ma_nv,
+      ma_hv: result.user.ma_hv,
     });
 
     res.json({
