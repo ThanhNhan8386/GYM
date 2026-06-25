@@ -117,9 +117,13 @@ class EkycService {
         // Increment retry count
         const newRetryCount = await EkycModel.incrementOcrRetryCount(session.id);
 
+        // Get user-friendly error message from parser
+        const errorInfo = EkycParser.getErrorMessage(fptResult.errorCode);
+
         return {
           success: false,
-          message: fptResult.errorMessage || 'OCR thất bại',
+          message: errorInfo.message || fptResult.errorMessage || 'OCR thất bại',
+          errorCode: fptResult.errorCode,
           retryCount: newRetryCount,
           maxRetries: MAX_OCR_RETRIES,
         };
@@ -149,9 +153,10 @@ class EkycService {
       }
 
       return {
-        success: true,
+        success: parsedResult.errorCode === '0',
         errorCode: parsedResult.errorCode,
         errorMessage: parsedResult.errorMessage,
+        userMessage: parsedResult.userMessage,
         attemptNumber: retryCount + 1,
         normalizedFields: parsedResult.normalizedFields,
         rawFields: parsedResult.rawFields,
@@ -215,9 +220,13 @@ class EkycService {
         // Increment retry count
         const newRetryCount = await EkycModel.incrementFaceRetryCount(session.id);
 
+        // Get user-friendly error message from parser
+        const errorInfo = EkycParser.getErrorMessage(fptResult.errorCode);
+
         return {
           success: false,
-          message: fptResult.errorMessage || 'Face liveness thất bại',
+          message: errorInfo.message || fptResult.errorMessage || 'Face liveness thất bại',
+          errorCode: fptResult.errorCode,
           retryCount: newRetryCount,
           maxRetries: MAX_FACE_RETRIES,
         };
@@ -257,13 +266,14 @@ class EkycService {
           success: true,
           isComplete: true,
           message: 'eKYC hoàn tất thành công',
+          errorCode: '0',
           liveness: parsedResult.liveness,
           faceMatch: parsedResult.faceMatch,
         };
       } else {
         // eKYC failed - increment retry count
         const newRetryCount = await EkycModel.incrementFaceRetryCount(session.id);
-        const failureReason = parsedResult.errorMessage;
+        const failureReason = parsedResult.userMessage || parsedResult.errorMessage;
 
         if (newRetryCount >= MAX_FACE_RETRIES) {
           await EkycModel.failSession(session.id, failureReason);
@@ -273,6 +283,7 @@ class EkycService {
           success: false,
           isComplete: false,
           message: failureReason || 'Face verification thất bại',
+          errorCode: parsedResult.errorCode,
           liveness: parsedResult.liveness,
           faceMatch: parsedResult.faceMatch,
           retryCount: newRetryCount,

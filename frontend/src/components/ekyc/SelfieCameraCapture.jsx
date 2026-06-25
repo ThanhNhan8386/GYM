@@ -1,15 +1,16 @@
 // src/components/ekyc/SelfieCameraCapture.jsx
 import React, { useRef, useState, useEffect } from 'react';
-import { Camera, X, RotateCcw, Check, User } from 'lucide-react';
+import { Camera, X, RotateCcw, Check, User, Upload } from 'lucide-react';
 
 const SelfieCameraCapture = ({ onCapture, onCancel }) => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const fileInputRef = useRef(null);
   const [stream, setStream] = useState(null);
   const [capturedImage, setCapturedImage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [autoCapture, setAutoCapture] = useState(true);
+  const [autoCapture, setAutoCapture] = useState(false);
 
   useEffect(() => {
     startCamera();
@@ -51,26 +52,57 @@ const SelfieCameraCapture = ({ onCapture, onCancel }) => {
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    
+
     canvas.width = video.videoWidth || 640;
     canvas.height = video.videoHeight || 480;
-    
+
     const ctx = canvas.getContext('2d');
-    
+
     ctx.translate(canvas.width, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    
+
     canvas.toBlob((blob) => {
       if (blob) {
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
         setCapturedImage(dataUrl);
-        
+
         if (stream) {
           stream.getTracks().forEach(track => track.stop());
         }
       }
-    }, 'image/jpeg', 0.9);
+    }, 'image/jpeg', 0.95);
+  };
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setError('Vui lòng chọn file ảnh.');
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setError('File quá lớn. Vui lòng chọn ảnh nhỏ hơn 10MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target.result;
+      setCapturedImage(dataUrl);
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const openFilePicker = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
   };
 
   const handleRetake = () => {
@@ -177,8 +209,16 @@ const SelfieCameraCapture = ({ onCapture, onCancel }) => {
           )}
         </div>
 
-        {/* Hidden canvas */}
+        {/* Hidden elements */}
         <canvas ref={canvasRef} className="hidden" />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          capture="user"
+          className="hidden"
+          onChange={handleFileUpload}
+        />
 
         {/* Controls */}
         <div className="px-6 py-4 bg-gray-800 flex-shrink-0">
@@ -202,42 +242,42 @@ const SelfieCameraCapture = ({ onCapture, onCancel }) => {
             </div>
           )}
 
-          {/* Camera state - circular buttons */}
+          {/* Camera state - buttons */}
           {!capturedImage && !loading && !error && (
-            <div className="flex items-center justify-center gap-6">
-              {/* Cancel */}
-              <button
-                onClick={onCancel}
-                className="w-10 h-10 bg-gray-600 hover:bg-gray-700 rounded-full flex items-center justify-center transition"
-              >
-                <X className="w-5 h-5 text-white" />
-              </button>
+            <div className="flex flex-col items-center gap-3">
+              {/* Camera and Upload buttons row */}
+              <div className="flex items-center justify-center gap-6">
+                {/* Upload from phone */}
+                <button
+                  onClick={openFilePicker}
+                  className="w-14 h-14 bg-blue-600 hover:bg-blue-700 rounded-full flex items-center justify-center transition"
+                  title="Tải ảnh từ điện thoại"
+                >
+                  <Upload className="w-6 h-6 text-white" />
+                </button>
 
-              {/* Capture Button */}
-              <button
-                onClick={handleCapture}
-                className="w-16 h-16 bg-gradient-to-br from-orange-400 to-red-500 hover:from-orange-500 hover:to-red-600 rounded-full flex items-center justify-center transition transform hover:scale-105 active:scale-95 shadow-lg shadow-orange-500/50"
-              >
-                <Camera className="w-8 h-8 text-white" />
-              </button>
+                {/* Capture Button */}
+                <button
+                  onClick={handleCapture}
+                  className="w-16 h-16 bg-gradient-to-br from-orange-400 to-red-500 hover:from-orange-500 hover:to-red-600 rounded-full flex items-center justify-center transition transform hover:scale-105 active:scale-95 shadow-lg shadow-orange-500/50"
+                >
+                  <Camera className="w-8 h-8 text-white" />
+                </button>
 
-              {/* Auto Toggle */}
-              <button
-                onClick={() => setAutoCapture(!autoCapture)}
-                className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm transition ${
-                  autoCapture ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-600 hover:bg-gray-700'
-                }`}
-              >
-                {autoCapture ? 'A' : 'M'}
-              </button>
+                {/* Cancel */}
+                <button
+                  onClick={onCancel}
+                  className="w-14 h-14 bg-gray-600 hover:bg-gray-700 rounded-full flex items-center justify-center transition"
+                >
+                  <X className="w-6 h-6 text-white" />
+                </button>
+              </div>
+
+              {/* Hint text */}
+              <p className="text-white/50 text-xs text-center">
+                Nhấn <strong>📷</strong> để chụp hoặc <strong>⬆️</strong> để tải ảnh từ điện thoại
+              </p>
             </div>
-          )}
-
-          {/* Auto capture hint */}
-          {autoCapture && !capturedImage && !loading && !error && (
-            <p className="text-center text-white/50 text-xs mt-2">
-              Tự động chụp khi khuôn mặt ổn định
-            </p>
           )}
         </div>
       </div>

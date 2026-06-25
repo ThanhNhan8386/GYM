@@ -28,22 +28,28 @@ router.post('/login', async (req, res, next) => {
     const userId = result.user.ma_tk;
     const isEkycComplete = await EkycModel.checkUserEkycComplete(userId);
 
+    // Always generate JWT token - even if eKYC is required
+    const token = generateToken({
+      ma_tk: result.user.ma_tk,
+      username: result.user.username,
+      vai_tro: result.user.vai_tro,
+      ma_nv: result.user.ma_nv,
+      ma_hv: result.user.ma_hv,
+    });
+
     // If user has ma_hv (is a member), require eKYC completion
     if (result.user.ma_hv && !isEkycComplete) {
       // Generate temp token for eKYC session
       const crypto = require('crypto');
       const tempToken = crypto.randomBytes(32).toString('hex');
-      
+
       return res.status(200).json({
-        success: false,
+        success: true,
         requireEkyc: true,
         nextStep: 'ekyc_init',
         message: 'Vui long hoan tat xac thuc eKYC de tiep tuc',
+        token: token, // Luôn trả JWT token
         tempToken: tempToken,
-        data: {
-          userId: result.user.ma_tk,
-          tempToken: tempToken
-        },
         user: {
           ma_tk: result.user.ma_tk,
           username: result.user.username,
@@ -53,15 +59,7 @@ router.post('/login', async (req, res, next) => {
       });
     }
 
-    // Create JWT token - user passed all checks
-    const token = generateToken({
-      ma_tk: result.user.ma_tk,
-      username: result.user.username,
-      vai_tro: result.user.vai_tro,
-      ma_nv: result.user.ma_nv,
-      ma_hv: result.user.ma_hv,
-    });
-
+    // User passed all checks (no eKYC required or already completed)
     res.json({
       success: true,
       message: 'Đăng nhập thành công',

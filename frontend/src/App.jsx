@@ -78,7 +78,7 @@ function App() {
       <Routes>
         {/* User Routes - Trang cho hoc vien */}
         <Route path="/" element={<UserPackages />} />
-        <Route path="/login" element={<UserLogin onLogin={handleLogin} />} />
+        <Route path="/login" element={<UserLogin />} />
         <Route path="/register" element={<UserRegister />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/packages" element={<UserPackages />} />

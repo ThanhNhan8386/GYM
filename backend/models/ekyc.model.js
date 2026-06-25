@@ -7,7 +7,7 @@ class EkycModel {
     const sql = `
       INSERT INTO ekyc_sessions (
         user_id, session_id_fpt, device_type, client_uuid, only_engine, status, is_complete
-      ) VALUES ($1::VARCHAR, $2, $3, $4, $5, 'pending', false)
+      ) VALUES ($1, $2, $3, $4, $5, 'pending', false)
       RETURNING *
     `;
     const values = [
@@ -15,7 +15,7 @@ class EkycModel {
       data.sessionIdFpt,
       data.deviceType,
       data.clientUuid,
-      data.onlyEngine,
+      data.onlyEngine || false,  // Default false nếu không truyền
     ];
     const result = await query(sql, values);
     return result.rows[0];
@@ -31,21 +31,21 @@ class EkycModel {
   static async getSessionByUserId(userId) {
     const sql = `
       SELECT * FROM ekyc_sessions 
-      WHERE user_id = $1::VARCHAR 
+      WHERE user_id::text = $1::text
       ORDER BY created_at DESC
       LIMIT 1
     `;
-    return await getOne(sql, [userId]);
+    return await getOne(sql, [String(userId)]);
   }
 
   static async getActiveSessionByUserId(userId) {
     const sql = `
       SELECT * FROM ekyc_sessions 
-      WHERE user_id = $1::VARCHAR AND status = 'pending' AND is_complete = false
+      WHERE user_id::text = $1::text AND status = 'pending' AND is_complete = false
       ORDER BY created_at DESC
       LIMIT 1
     `;
-    return await getOne(sql, [userId]);
+    return await getOne(sql, [String(userId)]);
   }
 
   static async updateSessionStatus(sessionId, status, additionalData = {}) {
@@ -294,10 +294,10 @@ class EkycModel {
       const sql = `
         SELECT EXISTS(
           SELECT 1 FROM ekyc_sessions 
-          WHERE user_id = $1::VARCHAR AND is_complete = true AND status = 'completed'
+          WHERE user_id::text = $1::text AND is_complete = true AND status = 'completed'
         ) as is_ekyc_complete
       `;
-      const result = await getOne(sql, [userId]);
+      const result = await getOne(sql, [String(userId)]);
       return result?.is_ekyc_complete || false;
     } catch (error) {
       console.error('checkUserEkycComplete error:', error);
@@ -311,11 +311,11 @@ class EkycModel {
              (SELECT COUNT(*) FROM ekyc_ocr_results WHERE session_id = es.id) as ocr_attempts,
              (SELECT COUNT(*) FROM ekyc_face_results WHERE session_id = es.id) as face_attempts
       FROM ekyc_sessions es
-      WHERE es.user_id = $1::VARCHAR
+      WHERE es.user_id::text = $1::text
       ORDER BY es.created_at DESC
       LIMIT $2
     `;
-    return await getMany(sql, [userId, limit]);
+    return await getMany(sql, [String(userId), limit]);
   }
 }
 

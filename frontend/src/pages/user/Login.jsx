@@ -4,7 +4,7 @@ import { Dumbbell, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 
-const Login = ({ onLogin }) => {
+const Login = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     username: '',
@@ -31,47 +31,46 @@ const Login = ({ onLogin }) => {
       const response = await axios.post('http://localhost:5000/api/auth/login', formData);
       
       if (response.data.success) {
-        // Login thanh cong - luu tempToken neu co
-        const ekycData = response.data.requireEkyc ? {
-          tempToken: response.data.tempToken,
-          userId: response.data.data?.userId
-        } : null;
-        
-        onLogin(response.data.token, response.data.user, ekycData);
-        
-        // Redirect based on role
-        if (response.data.user.vai_tro === 'Hoc vien') {
-          navigate('/packages');
-        } else {
-          navigate('/admin/dashboard');
-        }
-      } else if (response.data.requireEkyc) {
-        // Tai khoan chua eKYC - yeu cau xac thuc
-        const ekycData = {
-          tempToken: response.data.tempToken,
-          userId: response.data.user?.ma_tk
-        };
-        
-        onLogin(response.data.token || response.data.tempToken, response.data.user, ekycData);
-        
-        Swal.fire({
-          icon: 'info',
-          title: 'Can xac thuc eKYC',
-          text: response.data.message || 'Ban can hoan tat xac thuc eKYC de tiep tuc.',
-          confirmButtonText: 'Xac thuc ngay',
-          showCancelButton: true,
-          cancelButtonText: 'Dang xuat'
-        }).then((result) => {
-          if (result.isConfirmed) {
-            navigate('/ekyc/start');
-          } else {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            localStorage.removeItem('ekyc_temp_token');
-            localStorage.removeItem('ekyc_user_id');
-            navigate('/login');
+        // Login thanh cong - luu token ngay
+        localStorage.setItem('token', response.data.token);
+        localStorage.setItem('user', JSON.stringify(response.data.user));
+
+        // Check eKYC requirement
+        if (response.data.requireEkyc) {
+          // Luu eKYC temp token neu co
+          if (response.data.tempToken) {
+            localStorage.setItem('ekyc_temp_token', response.data.tempToken);
           }
-        });
+          if (response.data.user?.ma_tk) {
+            localStorage.setItem('ekyc_user_id', response.data.user.ma_tk);
+          }
+
+          Swal.fire({
+            icon: 'info',
+            title: 'Can xac thuc eKYC',
+            text: response.data.message || 'Ban can hoan tat xac thuc eKYC de tiep tuc.',
+            confirmButtonText: 'Xac thuc ngay',
+            showCancelButton: true,
+            cancelButtonText: 'Dang xuat'
+          }).then((result) => {
+            if (result.isConfirmed) {
+              navigate('/ekyc/start');
+            } else {
+              localStorage.removeItem('token');
+              localStorage.removeItem('user');
+              localStorage.removeItem('ekyc_temp_token');
+              localStorage.removeItem('ekyc_user_id');
+              navigate('/login');
+            }
+          });
+        } else {
+          // Redirect based on role
+          if (response.data.user.vai_tro === 'Hoc vien') {
+            navigate('/packages');
+          } else {
+            navigate('/admin/dashboard');
+          }
+        }
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Dang nhap that bai');

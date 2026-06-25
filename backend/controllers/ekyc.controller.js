@@ -35,12 +35,14 @@ class EkycController {
           return res.status(400).json({
             success: false,
             alreadyCompleted: true,
+            errorCode: 'ALREADY_COMPLETED',
             message: result.message,
           });
         }
 
         return res.status(400).json({
           success: false,
+          errorCode: result.errorCode || 'INIT_FAILED',
           message: result.message,
         });
       }
@@ -82,17 +84,20 @@ class EkycController {
           success: true,
           errorCode: result.errorCode,
           errorMessage: result.errorMessage,
+          userMessage: result.userMessage,
           attemptNumber: result.attemptNumber,
           normalizedFields: result.normalizedFields,
           rawFields: result.rawFields,
           validation: result.validation,
         });
       } else {
-        const statusCode = result.maxRetriesReached ? 400 : 500;
+        const statusCode = result.maxRetriesReached ? 400 : 400;
 
         return res.status(statusCode).json({
           success: false,
+          errorCode: result.errorCode,
           message: result.message,
+          userMessage: result.message,
           retryCount: result.retryCount,
           maxRetries: result.maxRetries,
           maxRetriesReached: result.maxRetriesReached,
@@ -134,6 +139,7 @@ class EkycController {
         return res.json({
           success: true,
           isComplete: result.isComplete,
+          errorCode: result.errorCode,
           message: result.message,
           liveness: result.liveness,
           faceMatch: result.faceMatch,
@@ -143,15 +149,15 @@ class EkycController {
           return res.status(400).json({
             success: false,
             requiresOcrFirst: true,
+            errorCode: 'E101',
             message: result.message,
           });
         }
 
-        const statusCode = result.maxRetriesReached ? 400 : 400;
-
-        return res.status(statusCode).json({
+        return res.status(400).json({
           success: false,
           isComplete: false,
+          errorCode: result.errorCode,
           message: result.message,
           liveness: result.liveness,
           faceMatch: result.faceMatch,

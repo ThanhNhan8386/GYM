@@ -36,29 +36,92 @@ const EkycFace = () => {
     setLoading(true);
 
     try {
-      // Lưu selfie vào localStorage
+      const token = localStorage.getItem('token');
+      if (!token) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Chưa đăng nhập',
+          text: 'Vui lòng đăng nhập để tiếp tục.'
+        });
+        return;
+      }
+
+      // Initialize eKYC session first
+      const initResponse = await fetch('http://localhost:5000/api/ekyc/init', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({}),
+      });
+      const initResult = await initResponse.json();
+
+      if (!initResult.success) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Không thể khởi tạo eKYC',
+          text: initResult.message || 'Đã xảy ra lỗi.'
+        });
+        return;
+      }
+
+      // Create FormData with selfie image
+      const formData = new FormData();
+      formData.append('selfieImage', selfieImage, 'selfie.jpg');
+
+      // Call backend API for face liveness
+      const response = await fetch('http://localhost:5000/api/ekyc/face-liveness', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      // Save selfie to localStorage
       const ekycData = JSON.parse(localStorage.getItem('ekyc_ocr_data') || '{}');
       ekycData.selfieImage = selfiePreview;
+      ekycData.faceResult = result;
       localStorage.setItem('ekyc_ocr_data', JSON.stringify(ekycData));
 
-      // Gọi API xác thực (mock trong demo)
-      // Trong thực tế sẽ gọi FPT face-liveness API
-      
-      Swal.fire({
-        icon: 'success',
-        title: 'Xác thực thành công',
-        text: 'Đang chuyển đến trang kết quả...',
-        timer: 1500,
-        showConfirmButton: false
-      }).then(() => {
-        navigate('/ekyc/result');
-      });
+      if (result.success) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Xác thực thành công',
+          text: result.message || 'Đang chuyển đến trang kết quả...',
+          timer: 1500,
+          showConfirmButton: false
+        }).then(() => {
+          navigate('/ekyc/result');
+        });
+      } else {
+        // Show error from backend
+        const errorMsg = result.message || 'Không thể xác thực khuôn mặt.';
+        
+        Swal.fire({
+          icon: 'error',
+          title: 'Xác thực thất bại',
+          html: `<p>${errorMsg}</p><p class="text-sm text-gray-500 mt-2">Mã lỗi: ${result.errorCode || 'N/A'}</p><p class="text-xs text-gray-400 mt-1">Số lần thử: ${result.retryCount || 0}/${result.maxRetries || 3}</p>`
+        });
+
+        // If max retries reached
+        if (result.maxRetriesReached) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Đã hết lượt thử',
+            text: 'Bạn đã hết số lần thử. Vui lòng thử lại sau.'
+          });
+        }
+      }
     } catch (error) {
       console.error('Lỗi xác thực:', error);
       Swal.fire({
         icon: 'error',
-        title: 'Lỗi',
-        text: 'Không thể xác thực khuôn mặt. Vui lòng thử lại.'
+        title: 'Lỗi kết nối',
+        text: 'Không thể kết nối với máy chủ. Vui lòng thử lại.'
       });
     } finally {
       setLoading(false);

@@ -187,31 +187,31 @@ const EkycResult = () => {
               <div className="bg-white rounded-lg p-4 space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-500">Số CCCD:</span>
-                  <span className="font-medium text-gray-800">{result.data.ocrData.idNumber}</span>
+                  <span className="font-medium text-gray-800">{result.data.ocrData.idNumber || result.data.ocrData.IdNumber || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Họ tên:</span>
-                  <span className="font-medium text-gray-800">{result.data.ocrData.fullName}</span>
+                  <span className="font-medium text-gray-800">{result.data.ocrData.fullName || result.data.ocrData.Name || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Ngày sinh:</span>
-                  <span className="font-medium text-gray-800">{result.data.ocrData.dateOfBirth}</span>
+                  <span className="font-medium text-gray-800">{result.data.ocrData.dob || result.data.ocrData['Date of birth'] || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Giới tính:</span>
-                  <span className="font-medium text-gray-800">{result.data.ocrData.gender}</span>
+                  <span className="font-medium text-gray-800">{result.data.ocrData.gender || result.data.ocrData.Sex || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Quốc tịch:</span>
-                  <span className="font-medium text-gray-800">{result.data.ocrData.nationality}</span>
+                  <span className="font-medium text-gray-800">{result.data.ocrData.nationality || result.data.ocrData.Nationality || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Nơi cấp:</span>
-                  <span className="font-medium text-gray-800">{result.data.ocrData.placeOfOrigin}</span>
+                  <span className="font-medium text-gray-800">{result.data.ocrData.issueLocation || result.data.ocrData.home || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Ngày cấp:</span>
-                  <span className="font-medium text-gray-800">{result.data.ocrData.dateOfIssue}</span>
+                  <span className="text-gray-500">Địa chỉ:</span>
+                  <span className="font-medium text-gray-800">{result.data.ocrData.address || result.data.ocrData.Address || 'N/A'}</span>
                 </div>
               </div>
             </div>

@@ -14,11 +14,17 @@ const stepOrder = ['start', 'ocr', 'face', 'result'];
 
 const EkycLayout = () => {
   const location = useLocation();
-  
+
+  // Kiểm tra đăng nhập - nếu không có token thì redirect về login
+  const token = localStorage.getItem('token');
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
   // Get current step from URL
   const currentPath = location.pathname.split('/').pop();
   const currentStepIndex = stepOrder.indexOf(currentPath);
-  
+
   // Redirect to /ekyc/start if no step is selected
   if (currentStepIndex === -1 && currentPath !== 'ekyc') {
     return <Navigate to="/ekyc/start" replace />;

@@ -1,5 +1,5 @@
 // src/pages/ekyc/EkycOcr.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Upload, Camera, CheckCircle, RotateCcw, AlertCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -15,6 +15,29 @@ const EkycOcr = () => {
   const [showCamera, setShowCamera] = useState(false);
   const [loading, setLoading] = useState(false);
   const [ocrData, setOcrData] = useState(null);
+
+  // Check if user is logged in
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Chưa đăng nhập',
+        text: 'Vui lòng đăng nhập để tiếp tục.'
+      }).then(() => {
+        navigate('/login');
+      });
+    }
+  }, [navigate]);
+
+  // Load OCR data from localStorage on mount
+  useEffect(() => {
+    const savedData = localStorage.getItem('ekyc_ocr_data');
+    if (savedData) {
+      const parsed = JSON.parse(savedData);
+      setOcrData(parsed.ocrData);
+    }
+  }, []);
 
   const handleCaptureFront = (file, dataUrl) => {
     setFrontImage(file);
@@ -65,42 +88,89 @@ const EkycOcr = () => {
     setLoading(true);
 
     try {
-      // Lưu thông tin vào localStorage để chuyển sang bước tiếp theo
-      const ekycData = {
-        frontImage: frontPreview,
-        backImage: backPreview,
-        ocrData: {
-          // Mock data - trong thực tế sẽ gọi FPT API
-          documentType: 'CCCD',
-          idNumber: '079201234567',
-          fullName: 'NGUYEN VAN A',
-          dateOfBirth: '01/01/1990',
-          gender: 'Nam',
-          nationality: 'Việt Nam',
-          placeOfOrigin: 'TP. Hồ Chí Minh',
-          placeOfResidence: 'Quận 1, TP. Hồ Chí Minh',
-          dateOfIssue: '15/01/2020',
-          dateOfExpiry: '15/01/2030',
-        }
-      };
-      
-      localStorage.setItem('ekyc_ocr_data', JSON.stringify(ekycData));
+      const token = localStorage.getItem('token');
+      if (!token) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Chưa đăng nhập',
+          text: 'Vui lòng đăng nhập để tiếp tục.'
+        });
+        return;
+      }
 
-      Swal.fire({
-        icon: 'success',
-        title: 'OCR thành công',
-        text: 'Đang chuyển sang bước selfie...',
-        timer: 1500,
-        showConfirmButton: false
-      }).then(() => {
-        navigate('/ekyc/face');
+      // Initialize eKYC session first
+      const initResponse = await fetch('http://localhost:5000/api/ekyc/init', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({}),
       });
+      const initResult = await initResponse.json();
+
+      if (!initResult.success) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Không thể khởi tạo eKYC',
+          text: initResult.message || 'Đã xảy ra lỗi.'
+        });
+        return;
+      }
+
+      // Create FormData with images
+      const formData = new FormData();
+      formData.append('frontImage', frontImage, 'front.jpg');
+      formData.append('backImage', backImage, 'back.jpg');
+
+      // Call backend API for OCR
+      const response = await fetch('http://localhost:5000/api/ekyc/ocr', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Store OCR data for next step
+        const ekycData = {
+          frontImage: frontPreview,
+          backImage: backPreview,
+          ocrData: result.normalizedFields || {},
+          rawFields: result.rawFields || [],
+          errorCode: result.errorCode,
+        };
+        
+        localStorage.setItem('ekyc_ocr_data', JSON.stringify(ekycData));
+
+        Swal.fire({
+          icon: 'success',
+          title: 'OCR thành công',
+          text: 'Đang chuyển sang bước selfie...',
+          timer: 1500,
+          showConfirmButton: false
+        }).then(() => {
+          navigate('/ekyc/face');
+        });
+      } else {
+        // Show error from backend
+        const errorMsg = result.userMessage || result.message || 'Không thể xử lý ảnh CCCD.';
+        
+        Swal.fire({
+          icon: 'error',
+          title: 'OCR thất bại',
+          html: `<p>${errorMsg}</p><p class="text-sm text-gray-500 mt-2">Mã lỗi: ${result.errorCode || 'N/A'}</p>`
+        });
+      }
     } catch (error) {
       console.error('Lỗi OCR:', error);
       Swal.fire({
         icon: 'error',
-        title: 'Lỗi',
-        text: 'Không thể xử lý ảnh. Vui lòng thử lại.'
+        title: 'Lỗi kết nối',
+        text: 'Không thể kết nối với máy chủ. Vui lòng thử lại.'
       });
     } finally {
       setLoading(false);
@@ -221,18 +291,7 @@ const EkycOcr = () => {
 
         {/* OCR Info Display */}
         {step === 'back' && frontPreview && (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 text-left max-w-md mx-auto">
-            <p className="text-green-700 font-semibold mb-2 flex items-center">
-              <CheckCircle className="w-5 h-5 mr-2" />
-              Thông tin từ mặt trước CCCD:
-            </p>
-            <div className="text-sm text-green-600 grid grid-cols-2 gap-2">
-              <p><strong>Số CCCD:</strong> 079201234567</p>
-              <p><strong>Họ tên:</strong> NGUYEN VAN A</p>
-              <p><strong>Ngày sinh:</strong> 01/01/1990</p>
-              <p><strong>Giới tính:</strong> Nam</p>
-            </div>
-          </div>
+          <OcrInfoDisplay />
         )}
 
         {/* Buttons */}
@@ -290,6 +349,44 @@ const EkycOcr = () => {
         />
       )}
     </>
+  );
+};
+
+// Component hiển thị thông tin OCR
+const OcrInfoDisplay = () => {
+  const [ocrData, setOcrData] = useState(null);
+
+  useEffect(() => {
+    const savedData = localStorage.getItem('ekyc_ocr_data');
+    if (savedData) {
+      const parsed = JSON.parse(savedData);
+      setOcrData(parsed.ocrData);
+    }
+  }, []);
+
+  if (!ocrData) {
+    return (
+      <div className="bg-gray-100 border border-gray-300 rounded-lg p-4 mb-6 text-left max-w-md mx-auto">
+        <p className="text-gray-500 text-sm">Đang tải thông tin...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 text-left max-w-md mx-auto">
+      <p className="text-green-700 font-semibold mb-2 flex items-center">
+        <CheckCircle className="w-5 h-5 mr-2" />
+        Thông tin từ mặt trước CCCD:
+      </p>
+      <div className="text-sm text-green-600 grid grid-cols-2 gap-2">
+        <p><strong>Số CCCD:</strong> {ocrData.idNumber || 'N/A'}</p>
+        <p><strong>Họ tên:</strong> {ocrData.fullName || 'N/A'}</p>
+        <p><strong>Ngày sinh:</strong> {ocrData.dob || 'N/A'}</p>
+        <p><strong>Giới tính:</strong> {ocrData.gender || 'N/A'}</p>
+        <p><strong>Quốc tịch:</strong> {ocrData.nationality || 'N/A'}</p>
+        <p><strong>Địa chỉ:</strong> {ocrData.address || 'N/A'}</p>
+      </div>
+    </div>
   );
 };
 

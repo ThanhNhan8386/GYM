@@ -97,14 +97,18 @@ const EKYCVerification = () => {
     if (type === 'front') {
       setFrontImage(file);
       setFrontPreview(dataUrl);
+      setShowCamera(false);
     } else if (type === 'back') {
       setBackImage(file);
       setBackPreview(dataUrl);
+      setShowCamera(false);
+      // Auto call OCR after capturing back CCCD
+      setTimeout(() => performOCR(), 300);
     } else if (type === 'selfie') {
       setSelfieImage(file);
       setSelfiePreview(dataUrl);
+      setShowCamera(false);
     }
-    setShowCamera(false);
   };
 
   const resetImage = (type) => {
