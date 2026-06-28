@@ -1,5 +1,5 @@
 // src/pages/ekyc/EkycFace.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Camera, CheckCircle, RotateCcw, AlertCircle, User } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -11,6 +11,30 @@ const EkycFace = () => {
   const [selfiePreview, setSelfiePreview] = useState(null);
   const [showCamera, setShowCamera] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Re-check session on mount (handles page refresh after OCR)
+  useEffect(() => {
+    const checkSession = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+
+      try {
+        const res = await fetch('http://localhost:5000/api/ekyc/session', {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const data = await res.json();
+
+        if (!data.success || !data.session || data.session.status === 'completed') {
+          // Session not found or already completed — redirect back to OCR
+          navigate('/ekyc/ocr');
+        }
+      } catch {
+        // Silently ignore — let user proceed
+      }
+    };
+
+    checkSession();
+  }, [navigate]);
 
   const handleCapture = (file, dataUrl) => {
     setSelfieImage(file);
@@ -46,31 +70,11 @@ const EkycFace = () => {
         return;
       }
 
-      // Initialize eKYC session first
-      const initResponse = await fetch('http://localhost:5000/api/ekyc/init', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({}),
-      });
-      const initResult = await initResponse.json();
-
-      if (!initResult.success) {
-        Swal.fire({
-          icon: 'error',
-          title: 'Không thể khởi tạo eKYC',
-          text: initResult.message || 'Đã xảy ra lỗi.'
-        });
-        return;
-      }
-
       // Create FormData with selfie image
       const formData = new FormData();
       formData.append('selfieImage', selfieImage, 'selfie.jpg');
 
-      // Call backend API for face liveness
+      // Call backend API for face liveness (no init needed - session already exists from OCR step)
       const response = await fetch('http://localhost:5000/api/ekyc/face-liveness', {
         method: 'POST',
         headers: {

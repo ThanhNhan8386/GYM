@@ -89,6 +89,7 @@ class EkycController {
           normalizedFields: result.normalizedFields,
           rawFields: result.rawFields,
           validation: result.validation,
+          warning: result.warning || null,
         });
       } else {
         const statusCode = result.maxRetriesReached ? 400 : 400;

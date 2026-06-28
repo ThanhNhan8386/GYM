@@ -112,12 +112,17 @@ const SelfieCameraCapture = ({ onCapture, onCancel }) => {
 
   const handleConfirm = () => {
     if (capturedImage) {
-      fetch(capturedImage)
-        .then(res => res.blob())
-        .then(blob => {
-          const file = new File([blob], 'selfie.jpg', { type: 'image/jpeg' });
-          onCapture(file, capturedImage);
-        });
+      const arr = capturedImage.split(',');
+      const mime = arr[0].match(/:(.*?);/)[1];
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+      }
+      const blob = new Blob([u8arr], { type: mime });
+      const file = new File([blob], 'selfie.jpg', { type: mime });
+      onCapture(file, capturedImage);
     }
   };
 

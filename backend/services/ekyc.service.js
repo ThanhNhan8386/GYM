@@ -152,6 +152,11 @@ class EkycService {
         await EkycModel.updateSessionStatus(session.id, 'ocr_completed');
       }
 
+      // Check for hash validation warning from FPT (even when errorCode is 0)
+      const hashWarning = (rawResponse && rawResponse.errorMessage && rawResponse.errorMessage !== 'Thành công')
+        ? rawResponse.errorMessage
+        : null;
+
       return {
         success: parsedResult.errorCode === '0',
         errorCode: parsedResult.errorCode,
@@ -161,6 +166,7 @@ class EkycService {
         normalizedFields: parsedResult.normalizedFields,
         rawFields: parsedResult.rawFields,
         validation: EkycParser.validateNormalizedFields(parsedResult.normalizedFields),
+        warning: hashWarning,
       };
     } catch (error) {
       console.error('Error performing OCR:', error);
@@ -173,7 +179,7 @@ class EkycService {
    */
   static async performFaceLiveness(userId, selfieImage) {
     try {
-      // Get active session for user
+      // Get active session for user (accepts 'pending', 'init', or 'ocr_completed' — not yet face step)
       const session = await EkycModel.getActiveSessionByUserId(userId);
       if (!session) {
         return {

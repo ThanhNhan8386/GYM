@@ -41,7 +41,9 @@ class EkycModel {
   static async getActiveSessionByUserId(userId) {
     const sql = `
       SELECT * FROM ekyc_sessions 
-      WHERE user_id::text = $1::text AND status = 'pending' AND is_complete = false
+      WHERE user_id::text = $1::text
+        AND status IN ('pending', 'init', 'ocr_completed', 'face_pending')
+        AND is_complete = false
       ORDER BY created_at DESC
       LIMIT 1
     `;

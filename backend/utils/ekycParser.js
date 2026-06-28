@@ -32,7 +32,9 @@ const ERROR_MESSAGES = {
 
   // Session errors
   '-1': { vi: 'Phiên làm việc đã hết hạn', en: 'Session expired' },
-  '0': { vi: 'Mã băm không hợp lệ', en: 'Invalid hash' },
+  // Session / general errors
+  '-1': { vi: 'Phiên làm việc đã hết hạn', en: 'Session expired' },
+  '0': { vi: 'Thành công', en: 'Success' },
   '1': { vi: 'Hãy thực hiện bước chụp ảnh giấy tờ trước', en: 'Please capture your document first' },
   '2': { vi: 'Quá số lần thử cho phép', en: 'Retry limit exceeded' },
 

@@ -51,16 +51,21 @@ function App() {
 
   const handleLogin = (token, userData, ekycData = null) => {
     localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(userData));
-    
+    // Normalize vai_tro: trim whitespace, lowercase comparison-friendly
+    const normalizedUser = {
+      ...userData,
+      vai_tro: userData.vai_tro,
+    };
+    localStorage.setItem('user', JSON.stringify(normalizedUser));
+
     // Lưu eKYC temp token nếu có
     if (ekycData) {
       localStorage.setItem('ekyc_temp_token', ekycData.tempToken);
       localStorage.setItem('ekyc_user_id', ekycData.userId);
     }
-    
+
     setIsAuthenticated(true);
-    setUser(userData);
+    setUser(normalizedUser);
   };
 
   const handleLogout = () => {
@@ -103,21 +108,25 @@ function App() {
         <Route
           path="/admin/*"
           element={
-            isAuthenticated && user?.vai_tro !== 'Hoc vien' ? (
-              <AdminLayout user={user} onLogout={handleLogout}>
-                <Routes>
-                  <Route path="/" element={<Dashboard />} />
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/hocvien" element={<HocVien />} />
-                  <Route path="/nhanvien" element={<NhanVien />} />
-                  <Route path="/goitap" element={<GoiTap />} />
-                  <Route path="/dangkygoi" element={<DangKyGoi />} />
-                  <Route path="/sanpham" element={<SanPham />} />
-                  <Route path="/hoadon" element={<HoaDon />} />
-                  <Route path="/diemdanh" element={<DiemDanh />} />
-                  <Route path="/thongke" element={<ThongKe />} />
-                </Routes>
-              </AdminLayout>
+            isAuthenticated && user && user.vai_tro ? (
+              user.vai_tro.trim() === 'Học viên' ? (
+                <Navigate to="/" />
+              ) : (
+                <AdminLayout user={user} onLogout={handleLogout}>
+                  <Routes>
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/hocvien" element={<HocVien />} />
+                    <Route path="/nhanvien" element={<NhanVien />} />
+                    <Route path="/goitap" element={<GoiTap />} />
+                    <Route path="/dangkygoi" element={<DangKyGoi />} />
+                    <Route path="/sanpham" element={<SanPham />} />
+                    <Route path="/hoadon" element={<HoaDon />} />
+                    <Route path="/diemdanh" element={<DiemDanh />} />
+                    <Route path="/thongke" element={<ThongKe />} />
+                  </Routes>
+                </AdminLayout>
+              )
             ) : (
               <Navigate to="/admin/login" />
             )
